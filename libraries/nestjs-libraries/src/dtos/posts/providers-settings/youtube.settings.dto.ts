@@ -1,4 +1,5 @@
 import {
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsDefined,
@@ -65,6 +66,42 @@ export class YoutubeTagsSettings {
   label: string;
 }
 
+export class YoutubeCaption {
+  @IsString()
+  @MinLength(2)
+  @MaxLength(35)
+  @IsDefined()
+  @JSONSchema({
+    description:
+      'BCP-47 language of the caption track, for example "fr" or "en-US".',
+  })
+  language: string;
+
+  @IsString()
+  @MaxLength(150)
+  @IsOptional()
+  @JSONSchema({
+    description:
+      'Optional track name shown to viewers. A track is only inserted once per language and name.',
+  })
+  name?: string;
+
+  @IsString()
+  @MinLength(1)
+  @IsDefined()
+  @JSONSchema({
+    description: 'The complete caption file content in SRT (or WebVTT) format.',
+  })
+  srt: string;
+
+  @IsBoolean()
+  @IsOptional()
+  @JSONSchema({
+    description: 'Upload the track as a draft that viewers cannot see yet.',
+  })
+  isDraft?: boolean;
+}
+
 export class YoutubeSettingsDto {
   // YouTube's own limits only (title 1-100 characters), the Required Minimum
   // Functionality does not allow more
@@ -101,4 +138,23 @@ export class YoutubeSettingsDto {
       'Discloses that the video has realistic altered or AI generated content (YouTube shows its altered or synthetic content label). YouTube asks for it only when the content looks realistic, not for animation or clearly unrealistic content.',
   })
   made_with_ai?: boolean;
+
+  @IsString()
+  @IsOptional()
+  @JSONSchema({
+    description:
+      'Optional id of a playlist owned by the channel, from the getPlaylists integration tool. The published video is added to it.',
+  })
+  playlistId?: string;
+
+  @IsArray()
+  @IsOptional()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => YoutubeCaption)
+  @JSONSchema({
+    description:
+      'Optional caption tracks uploaded to the video once it is published.',
+  })
+  captions?: YoutubeCaption[];
 }
