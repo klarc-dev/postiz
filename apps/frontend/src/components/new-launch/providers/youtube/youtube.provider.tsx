@@ -16,6 +16,8 @@ import { Checkbox } from '@gitroom/react/form/checkbox';
 import { YoutubePreview } from '@gitroom/frontend/components/new-launch/providers/youtube/youtube.preview';
 import { useIntegration } from '@gitroom/frontend/components/launches/helpers/use.integration';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
+import { YoutubePlaylist } from '@gitroom/frontend/components/new-launch/providers/youtube/youtube.playlist';
+import { YoutubeCaptions } from '@gitroom/frontend/components/new-launch/providers/youtube/youtube.captions';
 const type = [
   {
     label: 'Public',
@@ -94,6 +96,7 @@ const YoutubeSettings: FC = () => {
           </option>
         ))}
       </Select>
+      <YoutubePlaylist {...register('playlistId')} />
       <Select
         label="Made for kids"
         {...register('selfDeclaredMadeForKids', {
@@ -134,6 +137,7 @@ const YoutubeSettings: FC = () => {
           </div>
         </div>
       )}
+      <YoutubeCaptions {...register('captions')} />
     </div>
   );
 };
