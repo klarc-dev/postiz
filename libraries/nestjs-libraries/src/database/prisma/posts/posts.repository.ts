@@ -1,5 +1,6 @@
 import { PrismaRepository, PrismaService } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import { assertWordpressUpdateCurrent } from './wordpress.update.guard';
+import { projectWordpressEditorial } from './wordpress.editorial';
 import { Injectable } from '@nestjs/common';
 import { Post as PostBody } from '@gitroom/nestjs-libraries/dtos/posts/create.post.dto';
 import {
@@ -243,10 +244,15 @@ export class PostsRepository {
     }
   }
 
+  getCalendarPosts(orgId: string, query: GetPostsDto) {
+    return this.getPosts(orgId, query, false, true);
+  }
+
   async getPosts(
     orgId: string,
     query: GetPostsDto,
-    includeAttachments = false
+    includeAttachments = false,
+    editorial = false
   ) {
     // Use the provided start and end dates directly
     const startDate = dayjs.utc(query.startDate).toDate();
@@ -285,6 +291,7 @@ export class PostsRepository {
       creationMethod: true,
       settings: true,
       ...(includeAttachments ? { image: true } : {}),
+      ...(editorial ? { createdAt: true, organizationId: true } : {}),
       tags: {
         where: {
           tag: {
@@ -309,7 +316,7 @@ export class PostsRepository {
     // one query ("in the range OR repeating") PostgreSQL can't use the
     // [organizationId, publishDate] index and reads every post of the
     // organization from disk, whatever the range is.
-    const [inRange, repeating] = await Promise.all([
+    const [inRange, repeating, wordpressHistory] = await Promise.all([
       this._post.model.post.findMany({
         where: {
           ...whereBase,
@@ -330,9 +337,49 @@ export class PostsRepository {
         },
         select,
       }),
+      // Successful WordPress history outside the range: the newest source and
+      // the original date of an article may be in other months.
+      editorial
+        ? this._post.model.post.findMany({
+            where: {
+              ...whereBase,
+              state: State.PUBLISHED,
+              intervalInDays: null,
+              integration: {
+                ...whereBase.integration,
+                providerIdentifier: 'wordpress',
+              },
+              OR: [
+                { publishDate: { lt: startDate } },
+                { publishDate: { gt: endDate } },
+              ],
+            },
+            select,
+          })
+        : [],
     ]);
 
-    const list = [...inRange, ...repeating];
+    const loaded = [...inRange, ...repeating, ...wordpressHistory];
+    const list = editorial
+      ? projectWordpressEditorial(
+          loaded as ((typeof loaded)[number] & {
+            createdAt: Date;
+            organizationId: string;
+          })[]
+        )
+          .filter(
+            (post) =>
+              post.intervalInDays ||
+              (post.publishDate >= startDate && post.publishDate <= endDate)
+          )
+          .map(
+            ({
+              createdAt: _createdAt,
+              organizationId: _organizationId,
+              ...post
+            }) => post
+          )
+      : loaded;
 
     // This runs on the request thread, so keep it linear: push into one array
     // (spreading the accumulator on every post was quadratic and blocked the
@@ -441,8 +488,7 @@ export class PostsRepository {
     const [posts, total] = await Promise.all([
       this._post.model.post.findMany({
         where,
-        skip,
-        take: limit,
+        ...(stateFilter === 'published' ? {} : { skip, take: limit }),
         orderBy: {
           publishDate: orderDirection,
         },
@@ -456,6 +502,7 @@ export class PostsRepository {
           intervalInDays: true,
           group: true,
           creationMethod: true,
+          ...(stateFilter === 'published' ? { settings: true, createdAt: true, organizationId: true } : {}),
           tags: {
             where: {
               tag: {
@@ -476,9 +523,22 @@ export class PostsRepository {
           },
         },
       }),
-      this._post.model.post.count({ where }),
+      stateFilter === 'published' ? Promise.resolve(0) : this._post.model.post.count({ where }),
     ]);
 
+    if (stateFilter === 'published') {
+      // Project before pagination so counts and page boundaries describe articles,
+      // while the raw public API continues to describe individual deliveries.
+      const articles = projectWordpressEditorial(posts as (typeof posts[number] & { settings: string; createdAt: Date; organizationId: string })[])
+        .sort((a, b) => b.publishDate.getTime() - a.publishDate.getTime() || a.id.localeCompare(b.id));
+      return {
+        posts: articles.slice(skip, skip + limit).map(({ settings: _settings, createdAt: _createdAt, organizationId: _organizationId, ...post }) => post),
+        total: articles.length,
+        page,
+        limit,
+        hasMore: skip + limit < articles.length,
+      };
+    }
     return {
       posts,
       total,
