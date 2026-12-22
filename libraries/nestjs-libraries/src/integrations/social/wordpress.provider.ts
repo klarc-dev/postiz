@@ -809,6 +809,12 @@ export class WordpressProvider
       'base64'
     );
 
+    // Validate before any request, so a rejected post leaves no orphan media.
+    buildWordpressPostBody(
+      postDetails?.[0]?.settings,
+      postDetails?.[0]?.message
+    );
+
     const type = postDetails?.[0]?.settings?.type;
     const siteTypes = await this.postTypes(accessToken);
     if (
@@ -822,12 +828,6 @@ export class WordpressProvider
         'The selected post type is not available on the connected WordPress site'
       );
     }
-
-    // Validate before any upload, so a rejected post leaves no orphan media.
-    buildWordpressPostBody(
-      postDetails?.[0]?.settings,
-      postDetails?.[0]?.message
-    );
 
     const settings = postDetails[0].settings;
     const existingId = settings.existing_post_id;
