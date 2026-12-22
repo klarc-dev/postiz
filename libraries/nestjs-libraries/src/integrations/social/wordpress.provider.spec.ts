@@ -535,6 +535,7 @@ describe('WordPress publishing requests', () => {
     new Response(JSON.stringify(value), { status });
   let provider: WordpressProvider;
   let fetchMock: jest.SpyInstance;
+  let typesMock: jest.SpyInstance;
   const post = (settings = {}) =>
     provider.post(
       'integration',
@@ -554,9 +555,21 @@ describe('WordPress publishing requests', () => {
   beforeEach(() => {
     provider = new WordpressProvider();
     fetchMock = jest.spyOn(provider, 'fetch');
+    typesMock = jest.spyOn(provider, 'postTypes').mockResolvedValue([
+      { id: 'posts', name: 'Posts' },
+      { id: 'pages', name: 'Pages' },
+    ] as any);
     jest.spyOn(console, 'log').mockImplementation(() => {});
   });
   afterEach(() => jest.restoreAllMocks());
+
+  it('rejects a post type the site does not expose before any write', async () => {
+    await expect(
+      post({ type: 'missing', main_image: image })
+    ).rejects.toMatchObject({ nonRetryable: true });
+    expect(typesMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
   it('creates on the collection endpoint with upstream defaults and no target read', async () => {
     fetchMock.mockResolvedValueOnce(json(remotePost, 201));
@@ -775,6 +788,7 @@ describe('WordPress publishing requests', () => {
     { main_image: { ...image, alt: 12 } },
   ])('validates stored settings before any request: %j', async (settings) => {
     await expect(post(settings)).rejects.toMatchObject({ nonRetryable: true });
+    expect(typesMock).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
