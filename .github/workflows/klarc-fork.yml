@@ -82,6 +82,8 @@ jobs:
       - name: Test the Klarc patch
         run: |
           pnpm install --frozen-lockfile --ignore-scripts
+          # --ignore-scripts skips the generated client the providers import.
+          pnpm run prisma-generate
           npx jest -c jest.klarc.config.js
 
       - name: Publish the rebased branch
