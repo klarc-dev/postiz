@@ -18,6 +18,7 @@ import {
 } from '@gitroom/frontend/components/new-launch/providers/wordpress/wordpress.extras';
 
 import { WordpressVoxelFields } from '@gitroom/frontend/components/new-launch/providers/wordpress/wordpress.voxel';
+import { WordpressPreview } from '@gitroom/frontend/components/new-launch/providers/wordpress/wordpress.preview';
 
 const WordpressSettings: FC = () => {
   const form = useSettings();
@@ -65,7 +66,7 @@ export default withProvider({
   postComment: PostComment.COMMENT,
   minimumCharacters: [],
   SettingsComponent: WordpressSettings,
-  CustomPreviewComponent: undefined, // WordpressPreview,
+  CustomPreviewComponent: WordpressPreview,
   dto: WordpressDto,
   maximumCharacters: 100000,
   inlineImages: true,

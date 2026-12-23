@@ -5,6 +5,7 @@ module.exports = {
   testEnvironment: 'node',
   testMatch: [
     '<rootDir>/apps/frontend/src/components/new-launch/providers/wordpress/wordpress.voxel.spec.tsx',
+    '<rootDir>/apps/frontend/src/components/new-launch/providers/wordpress/wordpress.preview.spec.tsx',
     '<rootDir>/libraries/nestjs-libraries/src/database/prisma/posts/wordpress.update.guard.spec.ts',
     '<rootDir>/apps/frontend/src/components/new-launch/wordpress.update.spec.ts',
     '<rootDir>/apps/frontend/src/components/new-launch/article.extensions.spec.ts',

@@ -16,6 +16,7 @@ import { CopyClient } from '@gitroom/frontend/components/preview/copy.client';
 import { getT } from '@gitroom/react/translation/get.translation.service.backend';
 import { RenderPreviewDateClient } from '@gitroom/frontend/components/preview/render.preview.date.client';
 import { CreationMethodBadge } from '@gitroom/frontend/components/launches/creation.method.badge';
+import { WordpressArticleHead } from '@gitroom/frontend/components/new-launch/providers/wordpress/wordpress.article';
 
 dayjs.extend(utc);
 const linkDomain = (url: string) => {
@@ -115,7 +116,7 @@ export default async function Auth(
         </div>
 
         <div className="flex flex-col lg:flex-row gap-[8px]">
-          <div className="flex-1 flex flex-col gap-[8px]">
+          <div className="flex-1 min-w-0 flex flex-col gap-[8px]">
             {post.map((p: any, index: number) => (
               <div
                 key={String(p.id)}
@@ -157,6 +158,13 @@ export default async function Auth(
                       )}
                     </div>
                     <div className="flex flex-col gap-[16px]">
+                      {index === 0 &&
+                        post[0].integration.providerIdentifier ===
+                          'wordpress' && (
+                          <WordpressArticleHead
+                            settings={JSON.parse(p.settings || '{}')}
+                          />
+                        )}
                       <PostContentClient
                         postId={p.id}
                         html={sanitizePostContent(p.content)}

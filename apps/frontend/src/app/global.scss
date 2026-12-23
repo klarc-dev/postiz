@@ -637,9 +637,11 @@ html[dir='rtl'] [dir='ltr'] {
   padding-left: 20px;
 }
 
+// the spaces between list and table tags are not content
 .preview ul,
-.preview li {
-  white-space: nowrap;
+.preview ol,
+.preview table {
+  white-space: normal;
 }
 
 .ProseMirror h1,
@@ -680,34 +682,53 @@ html[dir='rtl'] [dir='ltr'] {
   margin-top: 4px;
 }
 
-.ProseMirror ol {
+.ProseMirror ol,
+.preview ol {
   list-style: decimal;
   padding-left: 20px;
   margin: 8px 0;
 }
 
-.ProseMirror blockquote {
+.ProseMirror blockquote,
+.preview blockquote {
   margin: 12px 0;
   padding-left: 12px;
   border-left: 3px solid var(--new-btn-primary);
 }
 
-.ProseMirror table {
+.ProseMirror table,
+.preview table {
   width: 100%;
   margin: 12px 0;
   border-collapse: collapse;
 }
 
 .ProseMirror th,
-.ProseMirror td {
+.ProseMirror td,
+.preview th,
+.preview td {
   padding: 6px 8px;
   border: 1px solid var(--new-bgLineColor);
   text-align: left;
   vertical-align: top;
 }
 
-.ProseMirror th {
+.ProseMirror th,
+.preview th {
   font-weight: bold;
+}
+
+.preview h2,
+.preview h3 {
+  margin: 16px 0 8px;
+  line-height: 1.3;
+}
+
+.preview img {
+  max-width: 100%;
+  height: auto;
+  margin: 16px 0;
+  border-radius: 6px;
 }
 
 .preview p {
