@@ -162,7 +162,7 @@ export class PublicController {
           ? {
               integration: {
                 id: p.integration.id,
-                name: p.integration.name,
+                name: p.integration.customName || p.integration.name,
                 picture: p.integration.picture,
                 providerIdentifier: p.integration.providerIdentifier,
                 profile: p.integration.profile,

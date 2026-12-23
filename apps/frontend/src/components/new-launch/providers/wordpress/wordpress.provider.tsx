@@ -15,6 +15,7 @@ import { WordpressDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-set
 import {
   WordpressAuthor,
   WordpressOptionalText,
+  WordpressParent,
 } from '@gitroom/frontend/components/new-launch/providers/wordpress/wordpress.extras';
 
 import { WordpressVoxelFields } from '@gitroom/frontend/components/new-launch/providers/wordpress/wordpress.voxel';
@@ -57,6 +58,7 @@ const WordpressSettings: FC = () => {
         label="Excerpt (optional)"
         multiline
       />
+      <WordpressParent name="parent" />
       <WordpressAuthor name="author" />
       <WordpressVoxelFields name="voxel_fields" />
     </>

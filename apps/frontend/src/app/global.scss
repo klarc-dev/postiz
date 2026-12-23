@@ -708,7 +708,7 @@ html[dir='rtl'] [dir='ltr'] {
 .preview th,
 .preview td {
   padding: 6px 8px;
-  border: 1px solid var(--new-bgLineColor);
+  border: 1px solid var(--new-textItemBlur);
   text-align: left;
   vertical-align: top;
 }
@@ -733,6 +733,10 @@ html[dir='rtl'] [dir='ltr'] {
 
 .preview p {
   min-height: 24px;
+}
+
+.article-preview .preview > p {
+  margin-bottom: 12px;
 }
 
 .repeated-strip {

@@ -157,7 +157,13 @@ export default async function Auth(
                         />
                       )}
                     </div>
-                    <div className="flex flex-col gap-[16px]">
+                    <div
+                      className={`flex flex-col gap-[16px] ${
+                        post[0].integration.providerIdentifier === 'wordpress'
+                          ? 'article-preview'
+                          : ''
+                      }`}
+                    >
                       {index === 0 &&
                         post[0].integration.providerIdentifier ===
                           'wordpress' && (

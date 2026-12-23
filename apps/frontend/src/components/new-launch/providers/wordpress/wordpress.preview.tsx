@@ -17,7 +17,7 @@ export const WordpressPreview: FC<{ maximumCharacters?: number }> = () => {
   });
 
   return (
-    <article className="w-full p-[15px] flex flex-col gap-[12px] text-[14px] leading-[22px] break-words">
+    <article className="article-preview w-full p-[15px] flex flex-col gap-[12px] text-[14px] leading-[22px] break-words">
       <WordpressArticleHead settings={{ title, main_image, voxel_fields }} />
       <div
         dir="auto"

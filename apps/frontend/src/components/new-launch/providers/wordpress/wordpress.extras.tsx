@@ -48,6 +48,42 @@ export const WordpressAuthor: FC<{ name: string }> = ({ name }) => {
   );
 };
 
+export const WordpressParent: FC<{ name: string }> = ({ name }) => {
+  const form = useSettings();
+  const [value, setValue] = useState<string>(
+    String(form.getValues()[name] ?? '')
+  );
+
+  return (
+    <div className="flex flex-col gap-[6px] mt-[12px]">
+      <label className="text-[14px]" htmlFor="wordpress-parent">
+        Parent page ID (optional, sets the article URL path)
+      </label>
+      <input
+        id="wordpress-parent"
+        type="number"
+        min={1}
+        step={1}
+        className="w-full h-[40px] px-[12px] rounded-[4px] bg-input border border-fifth text-[14px]"
+        value={value}
+        onChange={(event) => {
+          setValue(event.target.value);
+          form.setValue(
+            name,
+            event.target.value === '' ? undefined : Number(event.target.value),
+            { shouldValidate: true }
+          );
+        }}
+      />
+      {form.formState.errors?.[name]?.message ? (
+        <div className="text-red-400 text-[12px]">
+          {String(form.formState.errors[name]?.message)}
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
 export const WordpressOptionalText: FC<{
   name: string;
   label: string;

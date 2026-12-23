@@ -5,8 +5,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { FormProvider, useForm } from 'react-hook-form';
 import { WordpressArticleHead } from './wordpress.article';
 import { WordpressPreview } from './wordpress.preview';
+import { WordpressParent } from './wordpress.extras';
 
 let content = '';
+jest.mock(
+  '@gitroom/frontend/components/launches/helpers/use.custom.provider.function',
+  () => ({ useCustomProviderFunction: () => ({}) })
+);
 jest.mock('@gitroom/frontend/components/launches/helpers/use.values', () => ({
   useSettings: () => require('react-hook-form').useFormContext(),
 }));
@@ -54,5 +59,14 @@ describe('WordPress preview', () => {
     expect(html).toContain('SEO title</h1>');
     expect(html).not.toContain('<img');
     expect(renderToStaticMarkup(<WordpressArticleHead />)).toBe('');
+  });
+
+  it('shows the parent page the draft already has', () => {
+    const Parent = () => (
+      <FormProvider {...useForm({ defaultValues: { parent: 7270 } })}>
+        <WordpressParent name="parent" />
+      </FormProvider>
+    );
+    expect(renderToStaticMarkup(<Parent />)).toContain('value="7270"');
   });
 });
