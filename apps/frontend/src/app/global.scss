@@ -680,6 +680,36 @@ html[dir='rtl'] [dir='ltr'] {
   margin-top: 4px;
 }
 
+.ProseMirror ol {
+  list-style: decimal;
+  padding-left: 20px;
+  margin: 8px 0;
+}
+
+.ProseMirror blockquote {
+  margin: 12px 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--new-btn-primary);
+}
+
+.ProseMirror table {
+  width: 100%;
+  margin: 12px 0;
+  border-collapse: collapse;
+}
+
+.ProseMirror th,
+.ProseMirror td {
+  padding: 6px 8px;
+  border: 1px solid var(--new-bgLineColor);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ProseMirror th {
+  font-weight: bold;
+}
+
 .preview p {
   min-height: 24px;
 }

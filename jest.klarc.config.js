@@ -7,6 +7,7 @@ module.exports = {
     '<rootDir>/apps/frontend/src/components/new-launch/providers/wordpress/wordpress.voxel.spec.tsx',
     '<rootDir>/libraries/nestjs-libraries/src/database/prisma/posts/wordpress.update.guard.spec.ts',
     '<rootDir>/apps/frontend/src/components/new-launch/wordpress.update.spec.ts',
+    '<rootDir>/apps/frontend/src/components/new-launch/article.extensions.spec.ts',
     '<rootDir>/libraries/nestjs-libraries/src/integrations/social/youtube.provider.spec.ts',
     '<rootDir>/libraries/nestjs-libraries/src/dtos/posts/providers-settings/youtube.settings.dto.spec.ts',
     '<rootDir>/libraries/nestjs-libraries/src/integrations/social/wordpress.provider.spec.ts',

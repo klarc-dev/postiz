@@ -58,6 +58,10 @@ import Mention from '@tiptap/extension-mention';
 import { suggestion } from '@gitroom/frontend/components/new-launch/mention.component';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { AComponent } from '@gitroom/frontend/components/new-launch/a.component';
+import {
+  articleExtensions,
+  articleHtml,
+} from '@gitroom/frontend/components/new-launch/article.extensions';
 import { Dropcursor, Placeholder, TrailingNode } from '@tiptap/extensions';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { InformationComponent } from '@gitroom/frontend/components/launches/information.component';
@@ -1328,6 +1332,7 @@ export const OnlyEditor = forwardRef<
         : []),
       ...(inlineImages
         ? [
+            ...articleExtensions,
             EditorImage,
             Dropcursor.configure({
               color: 'var(--new-btn-primary)',
@@ -1337,7 +1342,7 @@ export const OnlyEditor = forwardRef<
             // trailing one so clicking below the content doesn't select it
             TrailingNode.configure({
               node: 'paragraph',
-              notAfter: ['heading', 'bulletList'],
+              notAfter: ['heading', 'bulletList', 'orderedList'],
             }),
           ]
         : []),
@@ -1404,7 +1409,8 @@ export const OnlyEditor = forwardRef<
       },
     },
     onUpdate: (innerProps) => {
-      onChange?.(innerProps.editor.getHTML());
+      const html = innerProps.editor.getHTML();
+      onChange?.(inlineImages ? articleHtml(html) : html);
     },
   });
 

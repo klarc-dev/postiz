@@ -42,6 +42,10 @@ const ALLOWED_ATTR = [
   'data-mention-label',
   'src',
   'alt',
+  // table semantics
+  'scope',
+  'colspan',
+  'rowspan',
 ];
 
 // <img> keeps data: URIs whatever ALLOWED_URI_REGEXP says, so a picture
