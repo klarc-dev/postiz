@@ -744,6 +744,87 @@ describe('WordPress publishing requests', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  describe('article pictures', () => {
+    const picture = 'https://cdn.example.com/info.webp?a=1&b=2';
+    const tag = `<img src="${picture.replace('&', '&amp;')}" alt="Brevet &amp; secret">`;
+    const media = {
+      id: 77,
+      source_url: 'https://example.com/wp-content/uploads/info.webp',
+      media_details: { width: 1200, height: 1500 },
+    };
+    let guarded: jest.SpyInstance;
+    const article = (message: string, settings = {}) =>
+      provider.post(
+        'integration',
+        token,
+        [{ id: 'local-post', message, settings: { ...base, ...settings } }] as any,
+        {} as any
+      );
+    const webp = () =>
+      new Response('image', { headers: { 'Content-Type': 'image/webp' } });
+    beforeEach(() => {
+      guarded = jest.spyOn(globalThis, 'fetch');
+    });
+
+    it('uploads a picture once and points every use at the WordPress copy', async () => {
+      guarded.mockResolvedValueOnce(webp());
+      fetchMock
+        .mockResolvedValueOnce(json(media, 201))
+        .mockResolvedValueOnce(json({ id: 77 }))
+        .mockResolvedValueOnce(json(remotePost, 201));
+      await article(`<p>a</p>${tag}<p>b</p>${tag}`);
+      expect(guarded).toHaveBeenCalledTimes(1);
+      expect(guarded.mock.calls[0][0]).toBe(picture);
+      expect(guarded.mock.calls[0][1].dispatcher).toBeDefined();
+      expect(fetchMock.mock.calls[0][1].headers['Content-Disposition']).toBe(
+        'attachment; filename="info.webp"'
+      );
+      expect(sentBody(1)).toEqual({ alt_text: 'Brevet & secret' });
+      const copy =
+        '<img class="wp-image-77" src="https://example.com/wp-content/uploads/info.webp" alt="Brevet &amp; secret" width="1200" height="1500" loading="lazy">';
+      expect(sentBody(2).content).toBe(`<p>a</p>${copy}<p>b</p>${copy}`);
+      expect(sentBody(2)).not.toHaveProperty('featured_media');
+    });
+
+    it('leaves pictures already on the site untouched', async () => {
+      const own = '<img src="https://example.com/a.webp" alt="A">';
+      fetchMock.mockResolvedValueOnce(json(remotePost, 201));
+      await article(own);
+      expect(guarded).not.toHaveBeenCalled();
+      expect(sentBody(0).content).toBe(own);
+    });
+
+    it.each([
+      ['a missing picture', () => new Response('no', { status: 404 })],
+      ['a web page', () => new Response('<html>', { headers: { 'Content-Type': 'text/html' } })],
+      ['an SVG', () => new Response('<svg>', { headers: { 'Content-Type': 'image/svg+xml' } })],
+    ])('refuses %s before any upload, cover included', async (_name, response) => {
+      guarded.mockResolvedValueOnce(response());
+      fetchMock.mockResolvedValueOnce(new Response('cover'));
+      await expect(article(tag, { main_image: image })).rejects.toThrow(
+        /Could not read the WordPress article picture/
+      );
+      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([image.path]);
+    });
+
+    it('refuses an internal address through the guarded dispatcher', async () => {
+      guarded.mockRejectedValueOnce(new Error('blocked'));
+      await expect(
+        article('<img src="http://169.254.169.254/x" alt="">')
+      ).rejects.toMatchObject({ nonRetryable: true });
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('does not submit when WordPress returns no picture address', async () => {
+      guarded.mockResolvedValueOnce(webp());
+      fetchMock
+        .mockResolvedValueOnce(json({ id: 77 }, 201))
+        .mockResolvedValueOnce(json({ id: 77 }));
+      await expect(article(tag)).rejects.toThrow(/no picture address/);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it('does not submit after a failed media metadata response', async () => {
     fetchMock
       .mockResolvedValueOnce(new Response('image'))

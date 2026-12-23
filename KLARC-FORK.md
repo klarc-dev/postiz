@@ -53,6 +53,16 @@ the two `*.spec.ts` files next to them, run by `jest.klarc.config.js`.
   blockquotes and headings through validation and provider formatting. Scripts,
   event handlers, styles and unsafe URL schemes remain disallowed.
 
+- Pictures in the article body (`<img src alt>`) are copied to the WordPress
+  media library before the article is submitted: one upload per distinct URL, alt
+  text stored on the attachment, and the article points at the WordPress copy with
+  its width, height and lazy loading. Pictures already on the destination site are
+  left alone. All pictures are read before the first upload, through the SSRF-safe
+  dispatcher; a missing file, a web page or an SVG fails the post.
+- The article editor keeps tables (head, row headers), blockquotes, numbered lists
+  and italics (`article.extensions.ts`). Before, the first edit of an article in
+  Postiz silently flattened them.
+
 Run the patch tests with Node 22 using `pnpm exec jest -c jest.klarc.config.js`.
 Optionally set `POSTIZ_ARTICLE_CORPUS` to the prepared `articles-json` directory
 for real-corpus fidelity checks. Those tests exercise the API validation and

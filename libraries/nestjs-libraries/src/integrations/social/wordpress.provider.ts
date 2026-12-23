@@ -129,6 +129,58 @@ export function buildWordpressPostBody(
   };
 }
 
+const IMAGE_TAG = /<img\b[^>]*>/gi;
+const attribute = (tag: string, name: string) =>
+  new RegExp(`\\s${name}="([^"]*)"`, 'i')
+    .exec(tag)?.[1]
+    ?.replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+
+/** Pictures of the article that are not on the destination site yet. */
+export function bodyImages(content: string, domain: string) {
+  const host = new URL(domain).host;
+  return (content?.match(IMAGE_TAG) || [])
+    .map((tag) => ({
+      src: attribute(tag, 'src') || '',
+      alt: attribute(tag, 'alt') || '',
+    }))
+    .filter(({ src }) => URL.canParse(src) && new URL(src).host !== host);
+}
+
+/** Point the article at the uploaded copies, with the size WordPress reports. */
+export function replaceBodyImages(content: string, uploaded: Map<string, any>) {
+  const escape = (value: string) =>
+    value
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  return content?.replace(IMAGE_TAG, (tag) => {
+    const media = uploaded.get(attribute(tag, 'src') || '');
+    if (!media) {
+      return tag;
+    }
+    if (!/^https?:\/\//i.test(media.source_url || '')) {
+      throw new BadBody(
+        'wordpress',
+        '{}',
+        '{}',
+        'WordPress media upload returned no picture address'
+      );
+    }
+    const { width, height } = media.media_details || {};
+    const size =
+      Number.isInteger(width) && Number.isInteger(height)
+        ? ` width="${width}" height="${height}"`
+        : '';
+    return `<img class="wp-image-${media.id}" src="${escape(
+      media.source_url
+    )}" alt="${escape(attribute(tag, 'alt') || '')}"${size} loading="lazy">`;
+  });
+}
+
 /** WordPress / Voxel REST error JSON -> one readable message, or undefined. */
 export function wordpressErrorMessage(body: string): string | undefined {
   try {
@@ -238,6 +290,77 @@ export class WordpressProvider
       };
     }
     return undefined;
+  }
+
+  private async readImage(path: string, label: string, guarded = false) {
+    // Body pictures can come from any URL typed in the article, so they go
+    // through the dispatcher that refuses internal addresses.
+    const response = guarded
+      ? await fetch(path, {
+          // @ts-ignore - undici-only option
+          dispatcher: getSsrfSafeDispatcher(),
+        }).catch(() => undefined)
+      : await this.fetch(path);
+    const type = response?.headers.get('content-type') || '';
+    if (!response?.ok || (guarded && !/^image\/(?!svg)/i.test(type))) {
+      throw new BadBody(
+        this.identifier,
+        '{}',
+        '{}',
+        `Could not read the WordPress ${label}${guarded ? ` ${path}` : ''}`
+      );
+    }
+    return response.blob();
+  }
+
+  private async uploadImage(
+    domain: string,
+    auth: string,
+    path: string,
+    blob: Blob,
+    alt?: string
+  ) {
+    console.log('Uploading image to WordPress', path);
+    const media = await this.postResponse(
+      await this.fetch(
+        `${domain}/wp-json/wp/v2/media`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Basic ${auth}`,
+            'Content-Disposition': `attachment; filename="${path
+              .split(/[?#]/)[0]
+              .split('/')
+              .pop()}"`,
+            'Content-Type': blob.type,
+            'User-Agent': WORDPRESS_USER_AGENT,
+          },
+          body: blob,
+        },
+        this.identifier
+      ),
+      'media upload'
+    );
+    if (alt !== undefined) {
+      await this.postResponse(
+        await this.fetch(
+          `${domain}/wp-json/wp/v2/media/${media.id}`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Basic ${auth}`,
+              'Content-Type': 'application/json',
+              'User-Agent': WORDPRESS_USER_AGENT,
+            },
+            body: JSON.stringify({ alt_text: alt }),
+          },
+          this.identifier
+        ),
+        'media metadata update',
+        media.id
+      );
+    }
+    return media;
   }
 
   private async postResponse(
@@ -853,65 +976,47 @@ export class WordpressProvider
       );
     }
 
-    let mediaId: number | undefined;
-    if (postDetails?.[0]?.settings?.main_image?.path) {
-      console.log(
-        'Uploading image to WordPress',
-        postDetails[0].settings.main_image.path
-      );
-
-      const imageResponse = await this.fetch(settings.main_image.path);
-      if (!imageResponse.ok) {
-        throw new BadBody(
-          this.identifier,
-          '{}',
-          '{}',
-          'Could not read the WordPress main image'
-        );
+    // Read every picture before the first write, so an unreadable one leaves
+    // no orphan media behind.
+    const cover = settings.main_image?.path
+      ? await this.readImage(settings.main_image.path, 'main image')
+      : undefined;
+    const pictures = new Map<string, Blob>();
+    for (const { src } of bodyImages(postDetails[0].message, body.domain)) {
+      if (!pictures.has(src)) {
+        pictures.set(src, await this.readImage(src, 'article picture', true));
       }
-      const blob = await imageResponse.blob();
+    }
 
-      const mediaResponse = await this.postResponse(
-        await this.fetch(
-          `${body.domain}/wp-json/wp/v2/media`,
-          {
-            method: 'POST',
-            headers: {
-              Authorization: `Basic ${auth}`,
-              'Content-Disposition': `attachment; filename="${postDetails[0].settings.main_image.path
-                .split('/')
-                .pop()}"`,
-              'Content-Type': blob.type,
-              'User-Agent': WORDPRESS_USER_AGENT,
-            },
-            body: blob,
-          },
-          this.identifier
-        ),
-        'media upload'
-      );
+    const mediaId = cover
+      ? (
+          await this.uploadImage(
+            body.domain,
+            auth,
+            settings.main_image!.path,
+            cover,
+            settings.main_image!.alt
+          )
+        ).id
+      : undefined;
 
-      mediaId = mediaResponse.id;
-      if (settings.main_image.alt !== undefined) {
-        await this.postResponse(
-          await this.fetch(
-            `${body.domain}/wp-json/wp/v2/media/${mediaId}`,
-            {
-              method: 'POST',
-              headers: {
-                Authorization: `Basic ${auth}`,
-                'Content-Type': 'application/json',
-                'User-Agent': WORDPRESS_USER_AGENT,
-              },
-              body: JSON.stringify({ alt_text: settings.main_image.alt }),
-            },
-            this.identifier
-          ),
-          'media metadata update',
-          mediaId
+    const uploaded = new Map<string, any>();
+    for (const { src, alt } of bodyImages(postDetails[0].message, body.domain)) {
+      if (!uploaded.has(src)) {
+        uploaded.set(
+          src,
+          await this.uploadImage(
+            body.domain,
+            auth,
+            src,
+            pictures.get(src)!,
+            alt || undefined
+          )
         );
       }
     }
+    const content = replaceBodyImages(postDetails[0].message, uploaded);
+
     const submit = await this.postResponse(
       await this.fetch(
         postUrl,
@@ -925,7 +1030,7 @@ export class WordpressProvider
           body: JSON.stringify(
             buildWordpressPostBody(
               postDetails?.[0]?.settings,
-              postDetails?.[0]?.message,
+              content,
               mediaId
             )
           ),
