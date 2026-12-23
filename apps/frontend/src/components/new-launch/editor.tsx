@@ -1418,5 +1418,10 @@ export const OnlyEditor = forwardRef<
     editor,
   }));
 
-  return <EditorContent editor={editor} />;
+  return (
+    <EditorContent
+      editor={editor}
+      className={inlineImages ? 'article-editor' : undefined}
+    />
+  );
 });

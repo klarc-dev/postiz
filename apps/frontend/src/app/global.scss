@@ -735,7 +735,8 @@ html[dir='rtl'] [dir='ltr'] {
   min-height: 24px;
 }
 
-.article-preview .preview > p {
+.article-preview .preview > p,
+.article-editor .ProseMirror > p {
   margin-bottom: 12px;
 }
 
